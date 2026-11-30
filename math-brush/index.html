@@ -2,9 +2,45 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Math Brush Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1421;--panel:#151f30;--line:#2a3950;--text:#edf4ff;--muted:#9bacc3;--accent:#70d8d0}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263c54,#0d1421 60%);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1200px;margin:auto;padding:24px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.head h1{font-size:clamp(22px,4vw,32px);margin:0;letter-spacing:-1px}.head p{margin:5px 0 0;color:var(--muted);font-size:13px}.badge{border:1px solid #3a5966;color:#9de8df;border-radius:30px;padding:8px 12px;font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}.stage,.panel{background:#121c2b;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 50px #0003}.stage{position:relative}.mark-tag{position:absolute;right:12px;bottom:12px;z-index:5;padding:5px 9px;border:1px solid #62717d88;border-radius:8px;background:#172433cc;color:#dce8ed;font:700 10px ui-monospace,monospace;letter-spacing:1px;pointer-events:none}.stage-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}#view{display:block;width:100%;height:auto;aspect-ratio:16/9;background:linear-gradient(#dce5e5,#cbd7d6)}.controls{display:flex;flex-wrap:wrap;gap:8px;padding:13px 15px;border-top:1px solid var(--line)}button{border:1px solid #3a4a61;background:#202d40;color:var(--text);padding:10px 13px;border-radius:10px;font-weight:650;cursor:pointer}button:hover{filter:brightness(1.15)}button.primary{background:#8be1d6;color:#10232b;border-color:#8be1d6}.panel{padding:17px}.panel h2{font-size:16px;margin:0 0 15px}.field{margin:13px 0}.field label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:7px}.field input[type=text]{width:100%;border:1px solid #3a4a61;background:#0c1522;color:white;border-radius:9px;padding:11px;font:14px ui-monospace,monospace}.field input[type=range],.field input[type=color]{width:100%}.presets{display:flex;gap:6px;flex-wrap:wrap}.presets button{padding:7px 9px;font-size:12px}.hint{color:var(--muted);font-size:12px;line-height:1.6}.status{min-height:18px;color:#9de8df;font-size:12px;margin-top:10px}.exports{display:grid;gap:8px;margin-top:17px}.footer{color:#73849b;font-size:11px;text-align:center;margin:18px 0 5px}@media(max-width:850px){.layout{grid-template-columns:1fr}.panel{order:2}.wrap{padding:14px}.head{align-items:flex-start}.badge{font-size:10px}}
-</style></head><body><main class="wrap">
-<header class="head"><div><h1>Math Brush Studio</h1><p>작은 화가와 함께 수학 그래프를 3D 공간에 그려 보세요.</p></div><span class="badge">3D GRAPH ANIMATION</span></header>
-<div class="layout"><section class="stage"><div class="stage-head"><span>실시간 애니메이션 미리보기</span><span id="percent">0%</span></div><canvas id="view" tabindex="0" aria-label="3D 그래프 장면. 클릭한 뒤 W A S D 키로 카메라 각도를 조절할 수 있습니다."></canvas><span class="mark-tag">MARK 25</span><p class="hint" style="padding:0 15px;margin:9px 0 0">카메라 조절: 화면을 클릭한 뒤 W/A/S/D — W·S 위아래, A·D 좌우</p><div class="controls"><button class="primary" id="play">▶ 재생</button><button id="pause">Ⅱ 일시정지</button><button id="reset">↺ 처음부터</button><button id="camera">카메라 초기화</button></div></section>
+
+/* 시작 메뉴 */
+.launch-menu{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 5%,#29445b,#0b1220 68%);transition:opacity .25s ease}
+.launch-menu[hidden]{display:none}
+.launch-inner{width:min(760px,100%);text-align:center}
+.launch-kicker{color:#8be1d6;font-size:12px;font-weight:800;letter-spacing:3px;margin-bottom:13px}
+.launch-inner h1{font-size:clamp(32px,6vw,54px);letter-spacing:-2px;margin:0}
+.launch-desc{color:#aebed0;margin:12px 0 34px;line-height:1.7}
+.launch-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;text-align:left}
+.launch-card{display:flex;flex-direction:column;min-height:230px;padding:24px;border:1px solid #3b5067;border-radius:20px;background:linear-gradient(145deg,#1b2b40,#111c2c);color:var(--text);text-decoration:none;transition:transform .18s,border-color .18s}
+.launch-card:hover{transform:translateY(-4px);border-color:#8be1d6}
+.launch-icon{font-size:34px;margin-bottom:18px}
+.launch-card strong{font-size:21px;margin-bottom:9px}
+.launch-card span{font-size:13px;color:#a9b9cc;line-height:1.65}
+.launch-card em{font-style:normal;color:#8be1d6;font-size:12px;font-weight:800;margin-top:auto;padding-top:20px}
+.menu-link{font-size:12px;padding:7px 10px;margin-left:8px}
+@media(max-width:560px){.launch-options{grid-template-columns:1fr}.launch-card{min-height:185px;padding:20px}.launch-desc{margin-bottom:22px}}
+</style></head><body>
+<section class="launch-menu" id="launchMenu" aria-label="Math Brush 시작 메뉴">
+ <div class="launch-inner">
+  <div class="launch-kicker">MATH BRUSH STUDIO</div>
+  <h1>무엇을 시작할까요?</h1>
+  <p class="launch-desc">원하는 작업 모드를 선택하세요.<br>언제든 그래프 작업과 발표 보드 사이를 이동할 수 있습니다.</p>
+  <div class="launch-options">
+   <button class="launch-card" id="enterGraph" type="button">
+    <div class="launch-icon">📈</div><strong>그래프 그리기</strong>
+    <span>함수를 입력하고 3D 캐릭터와 함께 그래프를 그리고, 애니메이션과 영상을 제작합니다.</span><em>GRAPH STUDIO 열기 →</em>
+   </button>
+   <a class="launch-card" href="./presentation.html">
+    <div class="launch-icon">▤</div><strong>슬라이드쇼</strong>
+    <span>수학 발표 자료를 장면별로 구성하고, 필기와 영상 삽입을 활용해 발표를 준비합니다.</span><em>PRESENTATION BOARD 열기 →</em>
+   </a>
+  </div>
+  <p style="color:#74869d;font-size:11px;margin-top:24px">Math Brush Studio · Choose your workspace</p>
+ </div>
+</section>
+<main class="wrap">
+<header class="head"><div><h1>Math Brush Studio</h1><p>작은 화가와 함께 수학 그래프를 3D 공간에 그려 보세요.</p></div><div style="display:flex;align-items:center;gap:8px"><button class="menu-link" id="backToMenu" type="button">⌂ 모드 선택</button><span class="badge">3D GRAPH ANIMATION</span></div></header>
+<div class="layout"><section class="stage"><div class="stage-head"><span>실시간 애니메이션 미리보기</span><span id="percent">0%</span></div><canvas id="view" tabindex="0" aria-label="3D 그래프 장면. 클릭한 뒤 W A S D 키로 카메라 각도를 조절할 수 있습니다."></canvas><span class="mark-tag">MARK 26</span><p class="hint" style="padding:0 15px;margin:9px 0 0">카메라 조절: 화면을 클릭한 뒤 W/A/S/D — W·S 위아래, A·D 좌우</p><div class="controls"><button class="primary" id="play">▶ 재생</button><button id="pause">Ⅱ 일시정지</button><button id="reset">↺ 처음부터</button><button id="camera">카메라 초기화</button></div></section>
 <aside class="panel"><h2>그래프 설정</h2><div class="field"><label for="equation">함수 y =</label><input id="equation" type="text" value="x^2"></div><div class="presets"><button data-eq="x^2">x²</button><button data-eq="2*x+1">2x+1</button><button data-eq="sin(x)">sin(x)</button><button data-eq="cos(x)">cos(x)</button><button data-eq="abs(x)">|x|</button></div>
 <div class="field"><label for="range">x 범위 <b id="rangeVal">−6 ~ 6</b></label><input id="range" type="range" min="2" max="10" step="1" value="6"></div>
 <div class="field"><button id="shapeOnly" type="button" style="width:100%">개형만 보기: 꺼짐</button><p class="hint" id="shapeHint">켜면 x축의 구체적인 수치 범위를 무시하고 함수의 전체적인 모양을 보기 좋게 정규화합니다.</p></div>
@@ -30,7 +66,7 @@
 </aside></div><p class="footer">Math Brush Studio · Three.js · 수학 함수 시각화 학습 도구</p></main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientWidth*9/16,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.querySelector('#enterGraph').addEventListener('click',()=>document.querySelector('#launchMenu').hidden=true);document.querySelector('#backToMenu').addEventListener('click',()=>{playing=false;cancelAnimationFrame(raf);document.querySelector('#launchMenu').hidden=false});\nconst canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientWidth*9/16,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#dce5e5');scene.fog=new THREE.Fog('#dce5e5',15,35);
 const camera=new THREE.PerspectiveCamera(32,16/9,.1,100);
 const cameraTarget=new THREE.Vector3(0,.35,0);
