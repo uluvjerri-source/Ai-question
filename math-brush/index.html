@@ -71,25 +71,28 @@ const mouthCurve=new THREE.CatmullRomCurve3([
 const mouthLine=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,24,.018,8,false),browMat);head.add(mouthLine);
 ball(head,0,-.235,.468,.032,.025,.012,pink);
 // 어깨·팔꿈치·손목, 골반·무릎을 각각 회전축으로 만들어 걷는 동작을 자연스럽게 구성
-const legs=[],knees=[];
+const legs=[],knees=[],ankles=[];
 for(const side of [-1,1]){
  const hip=new THREE.Group();hip.position.set(side*.2,.28,.02);character.add(hip);
  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.082,.22,4,8),white);thigh.position.y=-.17;thigh.castShadow=true;hip.add(thigh);
  const knee=new THREE.Group();knee.position.y=-.32;hip.add(knee);
  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.2,4,8),white);shin.position.y=-.15;shin.castShadow=true;knee.add(shin);
- const foot=ball(knee,0,-.29,.075,.105,.07,.16,white);
- legs.push(hip);knees.push(knee);
+ const ankle=new THREE.Group();ankle.position.set(0,-.29,.045);knee.add(ankle);
+ const foot=ball(ankle,0,0,.035,.11,.075,.17,white);
+ const toe=ball(ankle,0,-.018,.16,.075,.052,.085,white);
+ legs.push(hip);knees.push(knee);ankles.push(ankle);
 }
-const arms=[],elbows=[];
+const arms=[],elbows=[],wrists=[];
 for(const side of [-1,1]){
  const shoulder=new THREE.Group();shoulder.position.set(side*.37,side===1?1.0:.82,.04);character.add(shoulder);
  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.22,4,8),white);upper.position.y=-.16;upper.rotation.z=side*-.12;upper.castShadow=true;shoulder.add(upper);
  const elbow=new THREE.Group();elbow.position.set(side*-.025,side===1?-.18:-.31,.015);shoulder.add(elbow);
  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.068,.2,4,8),white);forearm.position.y=-.14;forearm.castShadow=true;elbow.add(forearm);
- ball(elbow,0,-.285,.035,.09,.085,.085,white);
- arms.push(shoulder);elbows.push(elbow);
+ const wrist=new THREE.Group();wrist.position.set(0,-.285,.035);elbow.add(wrist);
+ ball(wrist,0,0,0,.09,.085,.085,white);
+ arms.push(shoulder);elbows.push(elbow);wrists.push(wrist);
 }
-const brush=new THREE.Group();elbows[1].add(brush);brush.position.set(0,-.10,.07);
+const brush=new THREE.Group();wrists[1].add(brush);brush.position.set(0,.185,.035);
 // 붓 끝이 화면 앞쪽(+Z)을 향하도록 돌려 얼굴과 붓이 카메라에 함께 보이게 함
 // 빗자루처럼 손잡이를 세우고 붓털이 바닥을 향하도록 배치
 brush.rotation.set(0,0,0);brush.rotation.z=-.06;
@@ -113,22 +116,29 @@ function drawGraph(endIndex){const key=endIndex+'|'+document.querySelector('#ink
 function apply(){try{const s=document.querySelector('#equation').value.trim();fn=compile(s);range=+document.querySelector('#range').value;points=makePoints();if(!points.some(p=>Number.isFinite(p.y)))throw Error('이 범위에서는 그래프를 표시할 수 없습니다.');rebuild();reset();document.querySelector('#status').textContent='그래프를 적용했습니다.'}catch(e){document.querySelector('#status').textContent=e.message}}
 function reset(){playing=false;cancelAnimationFrame(raf);progress=0;document.querySelector('#play').textContent='▶ 재생';document.querySelector('#percent').textContent='0%';draw()}
 function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.length-1)));let p=points[idx]||{x:0,y:0};if(!Number.isFinite(p.y)){for(let j=idx;j>=0;j--){if(Number.isFinite(points[j]?.y)){p=points[j];break}}}
- const moving=playing?Math.sin(progress*42):Math.sin(performance.now()*.002)*.06;
- // 걸음과 반대 팔의 균형 동작
- legs[0].rotation.x=moving*.42;legs[1].rotation.x=-moving*.42;knees[0].rotation.x=Math.max(0,-moving)*.55;knees[1].rotation.x=Math.max(0,moving)*.55;
- arms[0].rotation.x=-moving*.32;arms[0].rotation.z=.42+Math.sin(performance.now()*.0025)*.035;elbows[0].rotation.x=-.18;
- // 붓을 쥔 팔은 바닥을 쓸듯이 앞뒤로 짧게 움직임
- arms[1].rotation.x=.08+Math.sin(performance.now()*.004)*.025;arms[1].rotation.z=-.10+Math.sin(performance.now()*.003)*.018;
- elbows[1].rotation.x=-.10+Math.sin(performance.now()*.006)*.035;elbows[1].rotation.z=.06+Math.sin(performance.now()*.005)*.018;
- character.rotation.set(.10,0,0);character.rotation.z=0;
- head.rotation.x=.40+Math.sin(performance.now()*.003)*.012;head.rotation.y=-.08+Math.sin(performance.now()*.002)*.018;
- // 붓털의 월드 좌표를 현재 그래프 좌표에 맞춰 항상 바닥에 닿게 고정
- character.position.set(p.x,0,-p.y);character.updateMatrixWorld(true);
+ const t=performance.now()*.0045, stride=playing?Math.sin(t):Math.sin(t)*.12, bounce=playing?Math.abs(Math.sin(t))*.035:0;
+ // 엉덩이-무릎-발목이 순서대로 움직이는 보행 관절
+ legs[0].rotation.x=stride*.52;legs[1].rotation.x=-stride*.52;
+ knees[0].rotation.x=Math.max(0,-stride)*.72;knees[1].rotation.x=Math.max(0,stride)*.72;
+ ankles[0].rotation.x=-legs[0].rotation.x*.35-knees[0].rotation.x*.3;
+ ankles[1].rotation.x=-legs[1].rotation.x*.35-knees[1].rotation.x*.3;
+ // 자유로운 왼팔은 보행 반대 방향으로 흔들고 팔꿈치와 손목도 따라 움직임
+ arms[0].rotation.x=-stride*.42;arms[0].rotation.z=.40+Math.sin(t*.7)*.045;
+ elbows[0].rotation.x=-.16+Math.max(0,stride)*.24;wrists[0].rotation.x=Math.sin(t)*.08;
+ // 오른팔은 붓을 단단히 잡되 어깨·팔꿈치·손목이 함께 미세하게 필기 동작
+ arms[1].rotation.x=.06+Math.sin(t*1.4)*.035;arms[1].rotation.z=-.10+Math.sin(t)*.025;
+ elbows[1].rotation.x=-.10+Math.sin(t*1.3)*.045;elbows[1].rotation.z=.06+Math.sin(t)*.025;
+ wrists[1].rotation.x=.035+Math.sin(t*1.6)*.025;wrists[1].rotation.z=Math.sin(t*1.2)*.018;
+ // 몸통의 리듬감 있는 기울기와 고개 끄덕임
+ character.rotation.set(.10+Math.sin(t*2)*.018,Math.sin(t*.5)*.025,Math.sin(t)*.018);
+ character.position.y=bounce;
+ head.rotation.x=.40+Math.sin(t*1.5)*.035;head.rotation.y=-.08+Math.sin(t*.8)*.025;
+ // 붓털 끝을 현재 그래프 위치에 다시 맞춰 바닥 접촉을 유지
+ character.position.x=p.x;character.position.z=-p.y;character.updateMatrixWorld(true);
  const brushTip=brush.localToWorld(new THREE.Vector3(0,-.78,0));
  character.position.add(new THREE.Vector3(p.x-brushTip.x,.025-brushTip.y,-p.y-brushTip.z));
  character.updateMatrixWorld(true);
- drawGraph(idx);
- renderer.render(scene,camera)}
+ drawGraph(idx);renderer.render(scene,camera)}
 function animate(t){if(!playing)return;if(!last)last=t;progress=Math.min(1,progress+(t-last)/10000*(+document.querySelector('#speed').value)/2);last=t;draw();document.querySelector('#percent').textContent=Math.round(progress*100)+'%';if(progress>=1){playing=false;last=0;document.querySelector('#play').textContent='▶ 재생';return}raf=requestAnimationFrame(animate)}
 document.querySelector('#play').onclick=()=>{if(progress>=1)progress=0;playing=true;last=0;document.querySelector('#play').textContent='▶ 재생 중';raf=requestAnimationFrame(animate)};document.querySelector('#pause').onclick=()=>{playing=false;cancelAnimationFrame(raf);last=0;document.querySelector('#play').textContent='▶ 재생'};document.querySelector('#reset').onclick=reset;document.querySelector('#apply').onclick=apply;
 document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{document.querySelector('#equation').value=b.dataset.eq;apply()});document.querySelector('#range').oninput=e=>document.querySelector('#rangeVal').textContent='−'+e.target.value+' ~ '+e.target.value;document.querySelector('#speed').oninput=e=>document.querySelector('#speedVal').textContent=['매우 느림','느림','보통','빠름','매우 빠름'][+e.target.value-1];document.querySelector('#thickness').oninput=e=>{const v=+e.target.value;document.querySelector('#thickVal').textContent=(v/100).toFixed(2);draw()};document.querySelector('#ink').oninput=()=>{rebuild();draw()};document.querySelector('#camera').onclick=()=>{cameraYaw=0;cameraPitch=1.30;cameraDistance=17.7;updateCamera();draw()};
