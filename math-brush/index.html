@@ -50,6 +50,14 @@ for(const side of [-1,1]){
 const brush=new THREE.Group();elbows[1].add(brush);brush.position.set(0,-.31,.07);
 // 붓 끝이 화면 앞쪽(+Z)을 향하도록 돌려 얼굴과 붓이 카메라에 함께 보이게 함
 brush.rotation.x=-Math.PI/2;brush.rotation.z=-.12;
+// 손바닥과 손가락을 붓에 붙여 손이 붓을 실제로 쥔 것처럼 표현
+const palm=ball(brush,0,-.19,.035,.115,.105,.085,white);
+for(let i=0;i<4;i++){
+ const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,7),white);
+ finger.position.set(-.065+i*.043,-.19,.105);finger.rotation.x=.25;finger.castShadow=true;brush.add(finger);
+}
+const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.024,.085,3,7),white);
+thumb.position.set(-.105,-.17,.035);thumb.rotation.z=-.65;thumb.rotation.x=.4;thumb.castShadow=true;brush.add(thumb);
 const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.95,12),wood);shaft.position.y=-.36;shaft.castShadow=true;brush.add(shaft);
 const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.16,12),metal);ferrule.position.y=-.87;brush.add(ferrule);
 const bristle=new THREE.Mesh(new THREE.ConeGeometry(.095,.25,16),new THREE.MeshStandardMaterial({color:'#e45b50'}));bristle.position.y=-1.06;bristle.castShadow=true;brush.add(bristle);
@@ -69,7 +77,11 @@ function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.l
  // 좌우 다리와 무릎이 엇갈려 움직이고, 팔은 반대 방향으로 흔들림
  legs[0].rotation.x=moving*.42;legs[1].rotation.x=-moving*.42;knees[0].rotation.x=Math.max(0,-moving)*.55;knees[1].rotation.x=Math.max(0,moving)*.55;
  arms[0].rotation.x=-moving*.32;arms[0].rotation.z=.42+Math.sin(performance.now()*.0025)*.035;elbows[0].rotation.x=-.18;
- arms[1].rotation.x=.12+Math.sin(performance.now()*.003)*.035;arms[1].rotation.z=-.12;elbows[1].rotation.x=-.18+Math.sin(performance.now()*.004)*.035;
+ // 붓을 쥔 오른팔과 손목이 작은 필기 동작을 반복
+arms[1].rotation.x=.10+Math.sin(performance.now()*.004)*.045;
+arms[1].rotation.z=-.12+Math.sin(performance.now()*.003)*.025;
+elbows[1].rotation.x=-.22+Math.sin(performance.now()*.006)*.10;
+elbows[1].rotation.z=.04+Math.sin(performance.now()*.005)*.035;
 graphGroup.children.forEach(o=>{if(o.type==='Line'){const total=points.slice(0,idx+1).filter(q=>Number.isFinite(q.y));o.geometry.setFromPoints(total.map(q=>new THREE.Vector3(q.x,.015,-q.y)))}});renderer.render(scene,camera)}
 function animate(t){if(!playing)return;if(!last)last=t;progress=Math.min(1,progress+(t-last)/10000*(+document.querySelector('#speed').value)/2);last=t;draw();document.querySelector('#percent').textContent=Math.round(progress*100)+'%';if(progress>=1){playing=false;last=0;document.querySelector('#play').textContent='▶ 재생';return}raf=requestAnimationFrame(animate)}
 document.querySelector('#play').onclick=()=>{if(progress>=1)progress=0;playing=true;last=0;document.querySelector('#play').textContent='▶ 재생 중';raf=requestAnimationFrame(animate)};document.querySelector('#pause').onclick=()=>{playing=false;cancelAnimationFrame(raf);last=0;document.querySelector('#play').textContent='▶ 재생'};document.querySelector('#reset').onclick=reset;document.querySelector('#apply').onclick=apply;
