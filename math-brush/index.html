@@ -18,13 +18,13 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientWidth*9/16,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#dce5e5');scene.fog=new THREE.Fog('#dce5e5',15,35);
-const camera=new THREE.PerspectiveCamera(37,16/9,.1,100);camera.position.set(0,10,13);camera.lookAt(0,0,0);
+const camera=new THREE.PerspectiveCamera(37,16/9,.1,100);camera.position.set(0,7.5,15);camera.lookAt(0,.35,0);
 scene.add(new THREE.HemisphereLight(0xffffff,0x899b9d,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,12),new THREE.MeshStandardMaterial({color:'#f2f4ef',roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.13;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(16,32,0x8fa3a4,0xc4d0ce);grid.position.y=-.115;scene.add(grid);
 function axis(a,b,color){const m=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color}));scene.add(m)}axis(new THREE.Vector3(-7,0,-0),new THREE.Vector3(7,0,0),0x435b65);axis(new THREE.Vector3(0,0,-5),new THREE.Vector3(0,0,5),0x435b65);
 const graphGroup=new THREE.Group();scene.add(graphGroup);
-const character=new THREE.Group();scene.add(character);
+const character=new THREE.Group();character.scale.setScalar(1.14);scene.add(character);
 const white=new THREE.MeshStandardMaterial({color:'#fffefa',roughness:.72}),dark=new THREE.MeshStandardMaterial({color:'#242a31'}),pink=new THREE.MeshStandardMaterial({color:'#ee9eb0'}),wood=new THREE.MeshStandardMaterial({color:'#9b704a'}),metal=new THREE.MeshStandardMaterial({color:'#bdc6c6',metalness:.45,roughness:.4});
 function ball(parent,x,y,z,sx,sy,sz,mat){const o=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 ball(character,0,.55,0,.43,.53,.36,white);const head=new THREE.Group();head.position.set(0,1.23,-.04);character.add(head);ball(head,0,0,0,.49,.43,.43,white);ball(head,-.47,.03,0,.13,.19,.13,white);ball(head,.47,.03,0,.13,.19,.13,white);ball(head,-.18,-.04,.395,.045,.065,.025,dark);ball(head,.18,-.04,.395,.045,.065,.025,dark);ball(head,-.3,-.17,.36,.105,.055,.025,pink);ball(head,.3,-.17,.36,.105,.055,.025,pink);
@@ -40,53 +40,56 @@ for(const side of [-1,1]){
 }
 const arms=[],elbows=[];
 for(const side of [-1,1]){
- const shoulder=new THREE.Group();shoulder.position.set(side*.37,.82,.04);character.add(shoulder);
+ const shoulder=new THREE.Group();shoulder.position.set(side*.37,side===1?1.0:.82,.04);character.add(shoulder);
  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.22,4,8),white);upper.position.y=-.16;upper.rotation.z=side*-.12;upper.castShadow=true;shoulder.add(upper);
- const elbow=new THREE.Group();elbow.position.set(side*-.025,-.31,.015);shoulder.add(elbow);
+ const elbow=new THREE.Group();elbow.position.set(side*-.025,side===1?-.18:-.31,.015);shoulder.add(elbow);
  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.068,.2,4,8),white);forearm.position.y=-.14;forearm.castShadow=true;elbow.add(forearm);
  ball(elbow,0,-.285,.035,.09,.085,.085,white);
  arms.push(shoulder);elbows.push(elbow);
 }
-const brush=new THREE.Group();elbows[1].add(brush);brush.position.set(0,-.31,.07);
+const brush=new THREE.Group();elbows[1].add(brush);brush.position.set(0,-.10,.07);
 // 붓 끝이 화면 앞쪽(+Z)을 향하도록 돌려 얼굴과 붓이 카메라에 함께 보이게 함
 // 빗자루처럼 손잡이를 세우고 붓털이 바닥을 향하도록 배치
-brush.rotation.set(0,0,0);brush.rotation.z=-.10;
+brush.rotation.set(0,0,0);brush.rotation.z=-.06;
 // 손바닥과 손가락을 붓에 붙여 손이 붓을 실제로 쥔 것처럼 표현
-const palm=ball(brush,0,-.19,.035,.115,.105,.085,white);
+const palm=ball(brush,0,-.105,.035,.115,.09,.085,white);
 for(let i=0;i<4;i++){
  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,7),white);
- finger.position.set(-.065+i*.043,-.19,.105);finger.rotation.x=.25;finger.castShadow=true;brush.add(finger);
+ finger.position.set(-.065+i*.043,-.105,.105);finger.rotation.x=.25;finger.castShadow=true;brush.add(finger);
 }
 const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.024,.085,3,7),white);
-thumb.position.set(-.105,-.17,.035);thumb.rotation.z=-.65;thumb.rotation.x=.4;thumb.castShadow=true;brush.add(thumb);
-const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.25,12),wood);shaft.position.y=-.48;shaft.castShadow=true;brush.add(shaft);
-const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.16,12),metal);ferrule.position.y=-1.12;brush.add(ferrule);
-const bristle=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,16),new THREE.MeshStandardMaterial({color:'#e45b50'}));bristle.position.y=-1.32;bristle.castShadow=true;brush.add(bristle);
+thumb.position.set(-.105,-.09,.035);thumb.rotation.z=-.65;thumb.rotation.x=.4;thumb.castShadow=true;brush.add(thumb);
+const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.55,12),wood);shaft.position.y=-.255;shaft.castShadow=true;brush.add(shaft);
+const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.075,.055,.10,12),metal);ferrule.position.y=-.55;brush.add(ferrule);
+const bristle=new THREE.Mesh(new THREE.CylinderGeometry(.12,.075,.18,16),new THREE.MeshStandardMaterial({color:'#e45b50',roughness:.9}));bristle.position.y=-.69;bristle.castShadow=true;brush.add(bristle);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,32),new THREE.MeshBasicMaterial({color:0x53666a,transparent:true,opacity:.13}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.105;character.add(shadow);
 let points=[],progress=0,playing=false,last=0,raf=0,range=4,fn=x=>x*x,recorder=null,recording=false;
 const scale=1.35;function compile(s){if(!/^[0-9x+\-*/().,^\sA-Za-z]+$/.test(s)||/\b(?:window|document|globalThis|constructor|eval|Function|import)\b/i.test(s))throw Error('함수식 형식을 확인해 주세요.');s=s.replace(/\^/g,'**').replace(/\b(sin|cos|tan|sqrt|abs|exp|log)\s*\(/g,'Math.$1(').replace(/\bpi\b/gi,'Math.PI');return new Function('x','"use strict";return ('+s+')')}
 function makePoints(){const f=fn,arr=[];for(let i=0;i<=300;i++){const x=-range+2*range*i/300;let y;try{y=f(x)}catch{y=NaN}if(!Number.isFinite(y)||Math.abs(y)>5)y=NaN;arr.push({x:x*scale,y:Number.isFinite(y)?y*scale:NaN})}return arr}
-function rebuild(){for(const o of [...graphGroup.children]){o.geometry?.dispose();o.material?.dispose();graphGroup.remove(o)}const valid=points.filter(p=>Number.isFinite(p.y));const full=new THREE.BufferGeometry().setFromPoints(valid.map(p=>new THREE.Vector3(p.x,.015,-p.y)));const line=new THREE.Line(full,new THREE.LineBasicMaterial({color:document.querySelector('#ink').value,linewidth:4}));graphGroup.add(line);const mat=new THREE.MeshStandardMaterial({color:document.querySelector('#ink').value,roughness:.6});const dots=new THREE.Group();valid.forEach((p,i)=>{if(i%8===0){const d=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat);d.position.set(p.x,.02,-p.y);dots.add(d)}});graphGroup.add(dots)}
+function rebuild(){for(const o of [...graphGroup.children]){o.geometry?.dispose();o.material?.dispose();graphGroup.remove(o)}drawGraph(points.length-1)}
+function drawGraph(endIndex){for(const o of [...graphGroup.children]){o.geometry?.dispose();o.material?.dispose();graphGroup.remove(o)}const valid=points.slice(0,endIndex+1).filter(p=>Number.isFinite(p.y));if(valid.length<2)return;const path=valid.map(p=>new THREE.Vector3(p.x,.025,-p.y));const curve=new THREE.CatmullRomCurve3(path);const radius=(+document.querySelector('#thickness').value)/1000*6;const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(24,valid.length*2),radius,8,false),new THREE.MeshStandardMaterial({color:document.querySelector('#ink').value,roughness:.58}));tube.castShadow=true;graphGroup.add(tube)}
 function apply(){try{const s=document.querySelector('#equation').value.trim();fn=compile(s);range=+document.querySelector('#range').value;points=makePoints();if(!points.some(p=>Number.isFinite(p.y)))throw Error('이 범위에서는 그래프를 표시할 수 없습니다.');rebuild();reset();document.querySelector('#status').textContent='그래프를 적용했습니다.'}catch(e){document.querySelector('#status').textContent=e.message}}
 function reset(){playing=false;cancelAnimationFrame(raf);progress=0;document.querySelector('#play').textContent='▶ 재생';document.querySelector('#percent').textContent='0%';draw()}
-function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.length-1)));let p=points[idx]||{x:0,y:0};if(!Number.isFinite(p.y))p={x:0,y:0};const moving=playing?Math.sin(progress*42):Math.sin(performance.now()*.002)*.06;
- // 캐릭터의 몸통과 얼굴이 그래프의 y축(화면 위쪽) 방향을 향하도록 회전
- character.position.set(p.x+.8,.02,-p.y+1.0);
- character.rotation.set(0,0,0);
- character.rotation.z=0;
- head.rotation.x=.24+Math.sin(performance.now()*.003)*.018;head.rotation.y=-.12+Math.sin(performance.now()*.002)*.025;
- // 좌우 다리와 무릎이 엇갈려 움직이고, 팔은 반대 방향으로 흔들림
+function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.length-1)));let p=points[idx]||{x:0,y:0};if(!Number.isFinite(p.y)){for(let j=idx;j>=0;j--){if(Number.isFinite(points[j]?.y)){p=points[j];break}}}
+ const moving=playing?Math.sin(progress*42):Math.sin(performance.now()*.002)*.06;
+ // 걸음과 반대 팔의 균형 동작
  legs[0].rotation.x=moving*.42;legs[1].rotation.x=-moving*.42;knees[0].rotation.x=Math.max(0,-moving)*.55;knees[1].rotation.x=Math.max(0,moving)*.55;
  arms[0].rotation.x=-moving*.32;arms[0].rotation.z=.42+Math.sin(performance.now()*.0025)*.035;elbows[0].rotation.x=-.18;
- // 붓을 쥔 오른팔과 손목이 작은 필기 동작을 반복
-arms[1].rotation.x=.10+Math.sin(performance.now()*.004)*.045;
-arms[1].rotation.z=-.12+Math.sin(performance.now()*.003)*.025;
-elbows[1].rotation.x=-.22+Math.sin(performance.now()*.006)*.10;
-elbows[1].rotation.z=.04+Math.sin(performance.now()*.005)*.035;
-graphGroup.children.forEach(o=>{if(o.type==='Line'){const total=points.slice(0,idx+1).filter(q=>Number.isFinite(q.y));o.geometry.setFromPoints(total.map(q=>new THREE.Vector3(q.x,.015,-q.y)))}});renderer.render(scene,camera)}
+ // 붓을 쥔 팔은 바닥을 쓸듯이 앞뒤로 짧게 움직임
+ arms[1].rotation.x=.08+Math.sin(performance.now()*.004)*.025;arms[1].rotation.z=-.10+Math.sin(performance.now()*.003)*.018;
+ elbows[1].rotation.x=-.10+Math.sin(performance.now()*.006)*.035;elbows[1].rotation.z=.06+Math.sin(performance.now()*.005)*.018;
+ character.rotation.set(.10,0,0);character.rotation.z=0;
+ head.rotation.x=.40+Math.sin(performance.now()*.003)*.012;head.rotation.y=-.08+Math.sin(performance.now()*.002)*.018;
+ // 붓털의 월드 좌표를 현재 그래프 좌표에 맞춰 항상 바닥에 닿게 고정
+ character.position.set(p.x,0,-p.y);character.updateMatrixWorld(true);
+ const brushTip=brush.localToWorld(new THREE.Vector3(0,-.78,0));
+ character.position.add(new THREE.Vector3(p.x-brushTip.x,.025-brushTip.y,-p.y-brushTip.z));
+ character.updateMatrixWorld(true);
+ drawGraph(idx);
+ renderer.render(scene,camera)}
 function animate(t){if(!playing)return;if(!last)last=t;progress=Math.min(1,progress+(t-last)/10000*(+document.querySelector('#speed').value)/2);last=t;draw();document.querySelector('#percent').textContent=Math.round(progress*100)+'%';if(progress>=1){playing=false;last=0;document.querySelector('#play').textContent='▶ 재생';return}raf=requestAnimationFrame(animate)}
 document.querySelector('#play').onclick=()=>{if(progress>=1)progress=0;playing=true;last=0;document.querySelector('#play').textContent='▶ 재생 중';raf=requestAnimationFrame(animate)};document.querySelector('#pause').onclick=()=>{playing=false;cancelAnimationFrame(raf);last=0;document.querySelector('#play').textContent='▶ 재생'};document.querySelector('#reset').onclick=reset;document.querySelector('#apply').onclick=apply;
-document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{document.querySelector('#equation').value=b.dataset.eq;apply()});document.querySelector('#range').oninput=e=>document.querySelector('#rangeVal').textContent='−'+e.target.value+' ~ '+e.target.value;document.querySelector('#speed').oninput=e=>document.querySelector('#speedVal').textContent=['매우 느림','느림','보통','빠름','매우 빠름'][+e.target.value-1];document.querySelector('#thickness').oninput=e=>{const v=+e.target.value;document.querySelector('#thickVal').textContent=(v/100).toFixed(2);rebuild();draw()};document.querySelector('#ink').oninput=()=>{rebuild();draw()};document.querySelector('#camera').onclick=()=>{camera.position.set(0,10,13);camera.lookAt(0,0,0);draw()};
+document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{document.querySelector('#equation').value=b.dataset.eq;apply()});document.querySelector('#range').oninput=e=>document.querySelector('#rangeVal').textContent='−'+e.target.value+' ~ '+e.target.value;document.querySelector('#speed').oninput=e=>document.querySelector('#speedVal').textContent=['매우 느림','느림','보통','빠름','매우 빠름'][+e.target.value-1];document.querySelector('#thickness').oninput=e=>{const v=+e.target.value;document.querySelector('#thickVal').textContent=(v/100).toFixed(2);draw()};document.querySelector('#ink').oninput=()=>{rebuild();draw()};document.querySelector('#camera').onclick=()=>{camera.position.set(0,7.5,15);camera.lookAt(0,.35,0);draw()};
 document.querySelector('#snapshot').onclick=()=>{draw();const a=document.createElement('a');a.download='math-brush-studio.png';a.href=canvas.toDataURL('image/png');a.click()};
 document.querySelector('#record').onclick=()=>{if(recording){recorder.stop();return}if(!canvas.captureStream||!window.MediaRecorder){document.querySelector('#status').textContent='이 브라우저에서는 녹화를 지원하지 않습니다.';return}reset();const chunks=[];recorder=new MediaRecorder(canvas.captureStream(30));recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const u=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType})),a=document.createElement('a');a.href=u;a.download='math-brush-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);recording=false;document.querySelector('#record').textContent='● 영상 녹화 시작';document.querySelector('#status').textContent='영상 파일을 저장했습니다.'};recorder.start();recording=true;document.querySelector('#record').textContent='■ 녹화 중지';document.querySelector('#status').textContent='녹화 중입니다. 재생 버튼을 눌러 주세요.'};
 apply();function resize(){const w=canvas.clientWidth;renderer.setSize(w,w*9/16,false);camera.aspect=16/9;camera.updateProjectionMatrix();draw()}window.addEventListener('resize',resize);renderer.setAnimationLoop(()=>{if(!playing)draw()});
