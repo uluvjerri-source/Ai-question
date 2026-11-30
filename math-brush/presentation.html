@@ -26,7 +26,7 @@ h1{font-size:clamp(24px,3.4vw,42px);line-height:1.15;letter-spacing:-1.3px;margi
  .video-box{display:none;margin:4px 0 12px;border:1px solid #dbe1e8;border-radius:12px;padding:8px;background:#f8fafc}.video-box.show{display:block}.video-box video{display:block;width:100%;max-height:260px;object-fit:contain;background:#101827;border-radius:8px}.video-caption{font-size:11px;color:#637184;padding:5px 2px 0}.write-wrap{position:relative;flex:1;min-height:210px;border:1.5px dashed #b9c5d2;border-radius:12px;background-color:#fff;background-image:linear-gradient(#f2f5f8 1px,transparent 1px),linear-gradient(90deg,#f2f5f8 1px,transparent 1px);background-size:28px 28px;overflow:hidden;touch-action:none}
 .write-wrap:after{content:"이 공간에 자유롭게 필기하세요";position:absolute;top:10px;left:13px;color:#c0c8d2;font-size:11px;pointer-events:none}
 .write-wrap.has-ink:after{display:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
 .slide-foot{display:flex;justify-content:space-between;gap:15px;align-items:flex-end;padding-top:13px}
 .formula{font-family:Georgia,"Times New Roman",serif;font-size:clamp(16px,2vw,23px);line-height:1.5;color:#172334}
 .note{font-size:12px;color:var(--muted);line-height:1.5;max-width:48%}
@@ -62,12 +62,13 @@ body.present .mark{right:22px;bottom:16px}
 <label>색상 <input id="color" type="color" value="#172334"></label><label>굵기 <input id="width" type="range" min="1" max="16" value="3"></label>
 <span class="sep"></span><span id="saveState" style="font-size:11px;color:#637184">이 페이지 필기 자동 저장</span>
 </div>
-<p class="edit-hint">글자 수정 모드입니다. 제목·설명·수식·하단 설명을 클릭해 직접 편집할 수 있습니다. 수정 내용은 이 브라우저에 자동 저장됩니다.</p>\n<section class="slide" id="slide" aria-label="발표 슬라이드">
+<p class="edit-hint">글자 수정 모드입니다. 제목·설명·수식·하단 설명을 클릭해 직접 편집할 수 있습니다. 수정 내용은 이 브라우저에 자동 저장됩니다.</p>
+<section class="slide" id="slide" aria-label="발표 슬라이드">
 <div class="slide-head"><span class="kicker" id="kicker">MATH PRESENTATION · 01</span><span style="font-size:12px;color:#8793a2">함수의 미분가능성과 주기성</span></div>
 <div><h1 id="title">문제의 조건 정리</h1><p class="intro" id="intro">최고차항의 계수가 1인 삼차함수 f(x)와 함수 g(x)가 다음 조건을 만족합니다.</p></div>
 <div class="video-box" id="videoBox"><video id="slideVideo" controls playsinline></video><div class="video-caption" id="videoCaption">현재 페이지에 삽입된 영상</div></div><div class="write-wrap" id="writeWrap"><canvas id="ink" aria-label="이 영역에 펜이나 터치로 필기할 수 있습니다."></canvas></div>
 <div class="slide-foot"><div class="formula" id="formula">g(x) = f(x) (0≤x&lt;1),　f(2−x) (1≤x&lt;2)</div><div class="note" id="note">발표자가 이 공간에 식의 전개, 그래프, 접선 등을 직접 필기할 수 있습니다.</div></div>
-<div class="mark">MARK 27</div>
+<div class="mark">MARK 28</div>
 </section>
 <div class="nav"><button id="prevBtn">← 이전 페이지</button><div class="navcenter"><span id="pageCount">1 / 5</span><label>전환 간격 <select id="slideDelay" style="padding:6px;border:1px solid #cbd4df;border-radius:7px;color:#263548"><option value="5000">5초</option><option value="8000" selected>8초</option><option value="12000">12초</option></select></label><div style="width:120px" class="progress"><span id="progress"></span></div></div><button class="primary" id="nextBtn">다음 페이지 →</button></div>
 <p class="tip">사용법: 펜을 선택하고 가운데 빈 공간에 마우스·터치·태블릿 펜으로 필기하세요. 페이지별 필기는 이 브라우저에 자동 저장됩니다. ← → 키로 페이지를 넘길 수 있습니다.</p>
@@ -83,7 +84,9 @@ const pages=[
 ];
 const $=id=>document.getElementById(id),canvas=$('ink'),ctx=canvas.getContext('2d');
 let page=0,tool='pen',strokes=Array.from({length:pages.length},()=>[]),current=null,dpr=1,editing=false,slideTimer=null;
-const storageKey='mathbrush-presentation-annotations-v1',textStorageKey='mathbrush-presentation-text-v1';\nlet customPages=pages.map(p=>({...p}));\ntry{const savedText=JSON.parse(localStorage.getItem(textStorageKey)||'null');if(Array.isArray(savedText)&&savedText.length===pages.length)customPages=savedText}catch(e){}
+const storageKey='mathbrush-presentation-annotations-v1',textStorageKey='mathbrush-presentation-text-v1';
+let customPages=pages.map(p=>({...p}));
+try{const savedText=JSON.parse(localStorage.getItem(textStorageKey)||'null');if(Array.isArray(savedText)&&savedText.length===pages.length)customPages=savedText}catch(e){}
 let videoDb=null,videoUrls=Array(pages.length).fill(null);
 function openVideoDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('mathbrush-presentation-media',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('videos'))req.result.createObjectStore('videos')};req.onsuccess=()=>{videoDb=req.result;resolve(videoDb)};req.onerror=()=>reject(req.error)})}
 function videoTx(mode,action){return new Promise((resolve,reject)=>{if(!videoDb){reject(new Error('저장소가 준비되지 않았습니다.'));return}const tx=videoDb.transaction('videos',mode),store=tx.objectStore('videos'),req=action(store);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -94,10 +97,13 @@ function redraw(){const r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.wid
 function drawStroke(st){if(!st.points.length)return;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=st.tool==='eraser'?'#ffffff':st.color;ctx.lineWidth=st.tool==='eraser'?st.width*4:st.width;ctx.beginPath();ctx.moveTo(st.points[0].x,st.points[0].y);for(let i=1;i<st.points.length;i++)ctx.lineTo(st.points[i].x,st.points[i].y);if(st.points.length===1){ctx.lineTo(st.points[0].x+.1,st.points[0].y+.1)}ctx.stroke();ctx.restore()}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(strokes));$('saveState').textContent='저장됨 ✓'}catch(e){$('saveState').textContent='저장 공간 부족 · PNG로 보관해 주세요'}}
 function renderPage(){const p=customPages[page];$('kicker').textContent='MATH PRESENTATION · '+String(page+1).padStart(2,'0');$('title').textContent=p.title;$('intro').textContent=p.intro;$('formula').textContent=p.formula;$('note').textContent=p.note;$('pageCount').textContent=(page+1)+' / '+pages.length;$('progress').style.width=((page+1)/pages.length*100)+'%';$('prevBtn').disabled=page===0;$('nextBtn').textContent=page===pages.length-1?'처음으로 ↺':'다음 페이지 →';redraw();showPageVideo()}
-function go(n){page=(n+pages.length)%pages.length;$('slide').classList.add('changing');setTimeout(()=>{$('slide').classList.remove('changing');renderPage()},100)}\nfunction setEditing(on){editing=on;document.body.classList.toggle('editing',on);['title','intro','formula','note'].forEach(id=>{const el=$(id);el.contentEditable=on?'true':'false';el.spellcheck=on});$('editTextBtn').classList.toggle('active',on);$('editTextBtn').textContent=on?'✓ 글자 수정 완료':'✎ 글자 수정';if(!on)saveText()}\nfunction saveText(){customPages[page]={title:$('title').textContent.trim(),intro:$('intro').textContent.trim(),formula:$('formula').textContent.trim(),note:$('note').textContent.trim()};try{localStorage.setItem(textStorageKey,JSON.stringify(customPages));$('saveState').textContent='글자 수정 내용 저장됨 ✓'}catch(e){$('saveState').textContent='글자 저장 공간 부족'}}\nfunction startSlideshow(){if(slideTimer){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary');return}setEditing(false);document.body.classList.add('present');$('presentBtn').textContent='발표 화면 종료';$('slideShowBtn').textContent='Ⅱ 슬라이드쇼 중지';$('slideShowBtn').classList.remove('primary');const ms=+$('slideDelay').value;slideTimer=setInterval(()=>{if(page===pages.length-1){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary');document.body.classList.remove('present');$('presentBtn').textContent='발표 화면';return}go(page+1)},ms)}
+function go(n){page=(n+pages.length)%pages.length;$('slide').classList.add('changing');setTimeout(()=>{$('slide').classList.remove('changing');renderPage()},100)}
+function setEditing(on){editing=on;document.body.classList.toggle('editing',on);['title','intro','formula','note'].forEach(id=>{const el=$(id);el.contentEditable=on?'true':'false';el.spellcheck=on});$('editTextBtn').classList.toggle('active',on);$('editTextBtn').textContent=on?'✓ 글자 수정 완료':'✎ 글자 수정';if(!on)saveText()}
+function saveText(){customPages[page]={title:$('title').textContent.trim(),intro:$('intro').textContent.trim(),formula:$('formula').textContent.trim(),note:$('note').textContent.trim()};try{localStorage.setItem(textStorageKey,JSON.stringify(customPages));$('saveState').textContent='글자 수정 내용 저장됨 ✓'}catch(e){$('saveState').textContent='글자 저장 공간 부족'}}
+function startSlideshow(){if(slideTimer){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary');return}setEditing(false);document.body.classList.add('present');$('presentBtn').textContent='발표 화면 종료';$('slideShowBtn').textContent='Ⅱ 슬라이드쇼 중지';$('slideShowBtn').classList.remove('primary');const ms=+$('slideDelay').value;slideTimer=setInterval(()=>{if(page===pages.length-1){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary');document.body.classList.remove('present');$('presentBtn').textContent='발표 화면';return}go(page+1)},ms)}
 function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);current={tool,color:$('color').value,width:+$('width').value,points:[pos(e)]};redraw()});
-canvas.addEventListener('pointermove',e=>{if(!current)return;current.points.push(pos(e));redraw()});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}current={tool,color:$('color').value,width:+$('width').value,points:[pos(e)]};redraw()});
+canvas.addEventListener('pointermove',e=>{if(!current)return;e.preventDefault();current.points.push(pos(e));redraw()});
 function finish(){if(!current)return;strokes[page].push(current);current=null;save();redraw()}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);
 $('penBtn').onclick=()=>{tool='pen';$('penBtn').classList.add('active');$('eraserBtn').classList.remove('active')};
@@ -105,7 +111,10 @@ $('eraserBtn').onclick=()=>{tool='eraser';$('eraserBtn').classList.add('active')
 $('undoBtn').onclick=()=>{strokes[page].pop();save();redraw()};
 $('clearBtn').onclick=()=>{if(confirm('현재 페이지의 필기를 모두 지울까요?')){strokes[page]=[];save();redraw()}};
 $('prevBtn').onclick=()=>go(Math.max(0,page-1));$('nextBtn').onclick=()=>go(page===pages.length-1?0:page+1);
-$('presentBtn').onclick=()=>{const on=document.body.classList.toggle('present');$('presentBtn').textContent=on?'발표 화면 종료':'발표 화면';if(!on&&slideTimer){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary')}};\n$('slideShowBtn').onclick=startSlideshow;\n$('editTextBtn').onclick=()=>setEditing(!editing);\n['title','intro','formula','note'].forEach(id=>$(id).addEventListener('input',()=>{customPages[page][id]=$(id).textContent;try{localStorage.setItem(textStorageKey,JSON.stringify(customPages));$('saveState').textContent='글자 수정 내용 저장됨 ✓'}catch(e){$('saveState').textContent='글자 저장 공간 부족'}}));
+$('presentBtn').onclick=()=>{const on=document.body.classList.toggle('present');$('presentBtn').textContent=on?'발표 화면 종료':'발표 화면';if(!on&&slideTimer){clearInterval(slideTimer);slideTimer=null;$('slideShowBtn').textContent='▶ 슬라이드쇼 시작';$('slideShowBtn').classList.add('primary')}};
+$('slideShowBtn').onclick=startSlideshow;
+$('editTextBtn').onclick=()=>setEditing(!editing);
+['title','intro','formula','note'].forEach(id=>$(id).addEventListener('input',()=>{customPages[page][id]=$(id).textContent;try{localStorage.setItem(textStorageKey,JSON.stringify(customPages));$('saveState').textContent='글자 수정 내용 저장됨 ✓'}catch(e){$('saveState').textContent='글자 저장 공간 부족'}}));
 $('printBtn').onclick=()=>window.print();
 $('addVideoBtn').onclick=()=>$('videoFile').click();
 $('videoFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('video/')&&!/\\.webm$/i.test(file.name)){alert('동영상 파일을 선택해 주세요.');return}try{await videoTx('readwrite',st=>st.put(file,page));await showPageVideo();$('saveState').textContent='영상 저장됨 ✓'}catch(err){alert('영상 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.')}e.target.value=''};
