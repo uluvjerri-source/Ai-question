@@ -60,7 +60,12 @@ function makePoints(){const f=fn,arr=[];for(let i=0;i<=300;i++){const x=-range+2
 function rebuild(){for(const o of [...graphGroup.children]){o.geometry?.dispose();o.material?.dispose();graphGroup.remove(o)}const valid=points.filter(p=>Number.isFinite(p.y));const full=new THREE.BufferGeometry().setFromPoints(valid.map(p=>new THREE.Vector3(p.x,.015,-p.y)));const line=new THREE.Line(full,new THREE.LineBasicMaterial({color:document.querySelector('#ink').value,linewidth:2}));graphGroup.add(line);const mat=new THREE.MeshStandardMaterial({color:document.querySelector('#ink').value,roughness:.6});const dots=new THREE.Group();valid.forEach((p,i)=>{if(i%8===0){const d=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat);d.position.set(p.x,.02,-p.y);dots.add(d)}});graphGroup.add(dots)}
 function apply(){try{const s=document.querySelector('#equation').value.trim();fn=compile(s);range=+document.querySelector('#range').value;points=makePoints();if(!points.some(p=>Number.isFinite(p.y)))throw Error('이 범위에서는 그래프를 표시할 수 없습니다.');rebuild();reset();document.querySelector('#status').textContent='그래프를 적용했습니다.'}catch(e){document.querySelector('#status').textContent=e.message}}
 function reset(){playing=false;cancelAnimationFrame(raf);progress=0;document.querySelector('#play').textContent='▶ 재생';document.querySelector('#percent').textContent='0%';draw()}
-function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.length-1)));let p=points[idx]||{x:0,y:0};if(!Number.isFinite(p.y))p={x:0,y:0};const moving=playing?Math.sin(progress*42):Math.sin(performance.now()*.002)*.06;character.position.set(p.x+.8,.02,-p.y+1.0);character.rotation.y=-.12;head.rotation.x=.24+Math.sin(performance.now()*.003)*.018;head.rotation.y=-.12+Math.sin(performance.now()*.002)*.025;
+function draw(){const idx=Math.min(points.length-1,Math.floor(progress*(points.length-1)));let p=points[idx]||{x:0,y:0};if(!Number.isFinite(p.y))p={x:0,y:0};const moving=playing?Math.sin(progress*42):Math.sin(performance.now()*.002)*.06;
+ // 캐릭터의 몸통과 얼굴이 그래프의 y축(화면 위쪽) 방향을 향하도록 회전
+ character.position.set(p.x+.8,.02,-p.y+1.0);
+ character.rotation.set(0,0,0);
+ character.rotation.z=0;
+ head.rotation.x=.24+Math.sin(performance.now()*.003)*.018;head.rotation.y=-.12+Math.sin(performance.now()*.002)*.025;
  // 좌우 다리와 무릎이 엇갈려 움직이고, 팔은 반대 방향으로 흔들림
  legs[0].rotation.x=moving*.42;legs[1].rotation.x=-moving*.42;knees[0].rotation.x=Math.max(0,-moving)*.55;knees[1].rotation.x=Math.max(0,moving)*.55;
  arms[0].rotation.x=-moving*.32;arms[0].rotation.z=.42+Math.sin(performance.now()*.0025)*.035;elbows[0].rotation.x=-.18;
