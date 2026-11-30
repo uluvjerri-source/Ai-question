@@ -44,20 +44,32 @@ const cap=new THREE.Mesh(new THREE.SphereGeometry(.555,40,28,0,Math.PI*2,0,1.22)
 // 앞머리가 이마를 가로질러 비스듬히 내려오는 파란 곡선 덩어리
 const bangShape=new THREE.Shape();bangShape.moveTo(-.53,.06);bangShape.quadraticCurveTo(-.20,.02,.02,.24);bangShape.quadraticCurveTo(.20,.12,.53,.02);bangShape.quadraticCurveTo(.30,-.18,.02,-.15);bangShape.quadraticCurveTo(-.28,-.10,-.53,.06);
 const bang=new THREE.Mesh(new THREE.ShapeGeometry(bangShape,24),blue);bang.position.z=.385;bang.scale.set(1,.78,1);bang.castShadow=true;head.add(bang);
-// 눈썹과 작고 장난스러운 눈
-const browMat=new THREE.MeshStandardMaterial({color:'#20242b'});
-const browL=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.075,3,8),browMat);browL.position.set(-.20,.10,.425);browL.rotation.z=1.35;head.add(browL);
-const browR=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.075,3,8),browMat);browR.position.set(.20,.10,.425);browR.rotation.z=-1.35;head.add(browR);
-ball(head,-.19,-.035,.442,.035,.045,.022,dark);ball(head,.19,-.035,.442,.035,.045,.022,dark);
-// 양 볼의 분홍빛과 짧은 빗금 세 개
-ball(head,-.34,-.15,.385,.105,.075,.025,pink);ball(head,.34,-.15,.385,.105,.075,.025,pink);
-for(const side of [-1,1])for(let j=0;j<3;j++){const mark=new THREE.Mesh(new THREE.CapsuleGeometry(.009,.065,3,6),dark);mark.position.set(side*(.29+j*.045),-.15,.414);mark.rotation.z=side*.28;head.add(mark)}
-// 입을 살짝 벌린 웃는 표정과 작은 혀
-const mouth=new THREE.Mesh(new THREE.SphereGeometry(.085,20,14),dark);mouth.scale.set(.72,.75,.22);mouth.position.set(0,-.19,.445);head.add(mouth);
-const tongue=ball(head,0,-.235,.466,.045,.025,.012,pink);
-// 입 안쪽을 나누는 작은 웃는 혀 선
-const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.055,-.17,.46),new THREE.Vector3(0,-.205,.47),new THREE.Vector3(.055,-.17,.46)]);
-const smile=new THREE.Mesh(new THREE.TubeGeometry(smileCurve,16,.012,6,false),dark);head.add(smile);
+// 참고 이미지의 얼굴 특징: 큰 반짝이는 눈, 짧은 눈썹, 줄무늬 볼터치, 고양이 입
+const browMat=new THREE.MeshStandardMaterial({color:'#17191d',roughness:.8});
+const eyeWhite=new THREE.MeshStandardMaterial({color:'#fff',roughness:.25});
+const eyeDark=new THREE.MeshStandardMaterial({color:'#111318',roughness:.4});
+for(const side of [-1,1]){
+ const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.014,.045,3,8),browMat);
+ brow.position.set(side*.205,.105,.438);brow.rotation.z=side*-.12;head.add(brow);
+ ball(head,side*.19,-.035,.442,.085,.095,.035,eyeDark);
+ ball(head,side*.19+.018,-.005,.476,.029,.032,.012,eyeWhite);
+ ball(head,side*.19-.025,-.065,.476,.012,.014,.008,eyeWhite);
+}
+// 양 볼의 분홍빛 타원과 세 줄 무늬
+ball(head,-.34,-.15,.405,.12,.078,.025,pink);ball(head,.34,-.15,.405,.12,.078,.025,pink);
+for(const side of [-1,1])for(let j=0;j<3;j++){
+ const mark=new THREE.Mesh(new THREE.CapsuleGeometry(.009,.055,3,6),browMat);
+ mark.position.set(side*(.285+j*.045),-.15,.433);mark.rotation.z=side*.28;head.add(mark);
+}
+// 작고 또렷한 고양이형 입과 분홍 혀
+ball(head,0,-.145,.465,.026,.022,.012,browMat);
+const mouthCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(-.075,-.17,.455),new THREE.Vector3(-.045,-.215,.465),
+ new THREE.Vector3(0,-.205,.47),new THREE.Vector3(.045,-.215,.465),
+ new THREE.Vector3(.075,-.17,.455)
+]);
+const mouthLine=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,24,.018,8,false),browMat);head.add(mouthLine);
+ball(head,0,-.235,.468,.032,.025,.012,pink);
 // 어깨·팔꿈치·손목, 골반·무릎을 각각 회전축으로 만들어 걷는 동작을 자연스럽게 구성
 const legs=[],knees=[];
 for(const side of [-1,1]){
