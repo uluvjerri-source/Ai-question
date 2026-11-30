@@ -104,9 +104,21 @@ for(let i=0;i<4;i++){
 }
 const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.024,.085,3,7),white);
 thumb.position.set(-.105,-.09,.035);thumb.rotation.z=-.65;thumb.rotation.x=.4;thumb.castShadow=true;brush.add(thumb);
-const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.55,12),wood);shaft.position.y=-.255;shaft.castShadow=true;brush.add(shaft);
-const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.075,.055,.10,12),metal);ferrule.position.y=-.55;brush.add(ferrule);
-const bristle=new THREE.Mesh(new THREE.CylinderGeometry(.12,.075,.18,16),new THREE.MeshStandardMaterial({color:'#e45b50',roughness:.9}));bristle.position.y=-.69;bristle.castShadow=true;brush.add(bristle);
+// 참고 캐릭터가 든 파란 갈래 막대기를 그래프 펜으로 사용
+const staffBlue=new THREE.MeshStandardMaterial({color:'#329bdc',roughness:.48,metalness:.04});
+const tipWhite=new THREE.MeshStandardMaterial({color:'#f7f7f4',roughness:.65});
+const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.026,.032,.78,16),staffBlue);shaft.position.y=-.12;shaft.castShadow=true;brush.add(shaft);
+// 막대기 아래쪽의 흰색 뾰족한 펜촉
+const penTip=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,16),tipWhite);penTip.position.y=-.59;penTip.rotation.z=Math.PI;penTip.castShadow=true;brush.add(penTip);
+// 위쪽의 세 갈래 장식: 가운데 가지와 좌우로 벌어지는 가지
+function staffBranch(points,r=.022){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,r,10,false),staffBlue);mesh.castShadow=true;brush.add(mesh);return mesh}
+staffBranch([[0,.25,0],[0,.34,0],[0,.43,0],[.015,.49,0]]);
+staffBranch([[0,.34,0],[-.10,.40,0],[-.17,.49,0],[-.20,.57,0]]);
+staffBranch([[0,.34,0],[.10,.40,0],[.17,.49,0],[.20,.57,0]]);
+// 갈래 끝과 가지에 붙은 작은 흰 구슬 장식
+for(const p of [[0,.49,0],[-.20,.57,0],[.20,.57,0],[-.12,.43,0],[.12,.43,0]]){
+ const bead=new THREE.Mesh(new THREE.SphereGeometry(.038,14,12),tipWhite);bead.position.set(...p);bead.castShadow=true;brush.add(bead);
+}
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,32),new THREE.MeshBasicMaterial({color:0x53666a,transparent:true,opacity:.13}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.105;character.add(shadow);
 let points=[],progress=0,playing=false,last=0,raf=0,range=4,fn=x=>x*x,recorder=null,recording=false,graphCacheKey='';
 const scale=1.35;function compile(s){if(!/^[0-9x+\-*/().,^\sA-Za-z]+$/.test(s)||/\b(?:window|document|globalThis|constructor|eval|Function|import)\b/i.test(s))throw Error('함수식 형식을 확인해 주세요.');s=s.replace(/\^/g,'**').replace(/\b(sin|cos|tan|sqrt|abs|exp|log)\s*\(/g,'Math.$1(').replace(/\bpi\b/gi,'Math.PI');return new Function('x','"use strict";return ('+s+')')}
