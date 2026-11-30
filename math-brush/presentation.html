@@ -23,7 +23,7 @@ input[type=range]{width:90px}
 .kicker{font-size:12px;letter-spacing:1.4px;color:var(--accent);font-weight:800}
 h1{font-size:clamp(24px,3.4vw,42px);line-height:1.15;letter-spacing:-1.3px;margin:10px 0}
 .intro{font-size:clamp(14px,1.55vw,18px);line-height:1.6;color:#435064;margin:5px 0 13px}
-.write-wrap{position:relative;flex:1;min-height:210px;border:1.5px dashed #b9c5d2;border-radius:12px;background-color:#fff;background-image:linear-gradient(#f2f5f8 1px,transparent 1px),linear-gradient(90deg,#f2f5f8 1px,transparent 1px);background-size:28px 28px;overflow:hidden;touch-action:none}
+ .video-box{display:none;margin:4px 0 12px;border:1px solid #dbe1e8;border-radius:12px;padding:8px;background:#f8fafc}.video-box.show{display:block}.video-box video{display:block;width:100%;max-height:260px;object-fit:contain;background:#101827;border-radius:8px}.video-caption{font-size:11px;color:#637184;padding:5px 2px 0}.write-wrap{position:relative;flex:1;min-height:210px;border:1.5px dashed #b9c5d2;border-radius:12px;background-color:#fff;background-image:linear-gradient(#f2f5f8 1px,transparent 1px),linear-gradient(90deg,#f2f5f8 1px,transparent 1px);background-size:28px 28px;overflow:hidden;touch-action:none}
 .write-wrap:after{content:"이 공간에 자유롭게 필기하세요";position:absolute;top:10px;left:13px;color:#c0c8d2;font-size:11px;pointer-events:none}
 .write-wrap.has-ink:after{display:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -43,16 +43,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 <header class="top"><div class="brand">Math Brush <small>수학 발표 · 필기 보드</small></div><div class="actions"><button id="presentBtn">발표 화면</button><button id="printBtn">인쇄 / PDF</button><a href="index.html" style="color:#167f83;font-size:13px;font-weight:700;text-decoration:none;padding:8px">그래프 스튜디오로 돌아가기 ↗</a></div></header>
 <main>
 <div class="toolbar" aria-label="필기 도구">
-<button id="penBtn" class="active">✎ 펜</button><button id="eraserBtn">지우개</button><button id="undoBtn">↶ 실행 취소</button><button id="clearBtn">전체 지우기</button><span class="sep"></span>
+<button id="penBtn" class="active">✎ 펜</button><button id="eraserBtn">지우개</button><button id="undoBtn">↶ 실행 취소</button><button id="clearBtn">전체 지우기</button><span class="sep"></span><button id="addVideoBtn">＋ 영상 삽입</button><button id="removeVideoBtn" disabled>영상 제거</button><input id="videoFile" type="file" accept="video/*,.webm" hidden><span class="sep"></span>
 <label>색상 <input id="color" type="color" value="#172334"></label><label>굵기 <input id="width" type="range" min="1" max="16" value="3"></label>
 <span class="sep"></span><span id="saveState" style="font-size:11px;color:#637184">이 페이지 필기 자동 저장</span>
 </div>
 <section class="slide" id="slide" aria-label="발표 슬라이드">
 <div class="slide-head"><span class="kicker" id="kicker">MATH PRESENTATION · 01</span><span style="font-size:12px;color:#8793a2">함수의 미분가능성과 주기성</span></div>
 <div><h1 id="title">문제의 조건 정리</h1><p class="intro" id="intro">최고차항의 계수가 1인 삼차함수 f(x)와 함수 g(x)가 다음 조건을 만족합니다.</p></div>
-<div class="write-wrap" id="writeWrap"><canvas id="ink" aria-label="이 영역에 펜이나 터치로 필기할 수 있습니다."></canvas></div>
+<div class="video-box" id="videoBox"><video id="slideVideo" controls playsinline></video><div class="video-caption" id="videoCaption">현재 페이지에 삽입된 영상</div></div><div class="write-wrap" id="writeWrap"><canvas id="ink" aria-label="이 영역에 펜이나 터치로 필기할 수 있습니다."></canvas></div>
 <div class="slide-foot"><div class="formula" id="formula">g(x) = f(x) (0≤x&lt;1),　f(2−x) (1≤x&lt;2)</div><div class="note" id="note">발표자가 이 공간에 식의 전개, 그래프, 접선 등을 직접 필기할 수 있습니다.</div></div>
-<div class="mark">MARK 22</div>
+<div class="mark">MARK 23</div>
 </section>
 <div class="nav"><button id="prevBtn">← 이전 페이지</button><div class="navcenter"><span id="pageCount">1 / 5</span><div style="width:120px" class="progress"><span id="progress"></span></div></div><button class="primary" id="nextBtn">다음 페이지 →</button></div>
 <p class="tip">사용법: 펜을 선택하고 가운데 빈 공간에 마우스·터치·태블릿 펜으로 필기하세요. 페이지별 필기는 이 브라우저에 자동 저장됩니다. ← → 키로 페이지를 넘길 수 있습니다.</p>
@@ -69,12 +69,16 @@ const pages=[
 const $=id=>document.getElementById(id),canvas=$('ink'),ctx=canvas.getContext('2d');
 let page=0,tool='pen',strokes=Array.from({length:pages.length},()=>[]),current=null,dpr=1;
 const storageKey='mathbrush-presentation-annotations-v1';
+let videoDb=null,videoUrls=Array(pages.length).fill(null);
+function openVideoDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('mathbrush-presentation-media',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('videos'))req.result.createObjectStore('videos')};req.onsuccess=()=>{videoDb=req.result;resolve(videoDb)};req.onerror=()=>reject(req.error)})}
+function videoTx(mode,action){return new Promise((resolve,reject)=>{if(!videoDb){reject(new Error('저장소가 준비되지 않았습니다.'));return}const tx=videoDb.transaction('videos',mode),store=tx.objectStore('videos'),req=action(store);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function showPageVideo(){const box=$('videoBox'),vid=$('slideVideo');try{const blob=await videoTx('readonly',st=>st.get(page));if(videoUrls[page])URL.revokeObjectURL(videoUrls[page]);if(blob){videoUrls[page]=URL.createObjectURL(blob);vid.src=videoUrls[page];box.classList.add('show');$('removeVideoBtn').disabled=false;$('videoCaption').textContent='페이지 '+(page+1)+'에 삽입된 영상 · 이 브라우저에 저장됨'}else{vid.pause();vid.removeAttribute('src');vid.load();box.classList.remove('show');$('removeVideoBtn').disabled=true}}catch(e){console.warn(e)}}
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(Array.isArray(saved)&&saved.length===pages.length)strokes=saved}catch(e){}
 function resize(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;old.getContext('2d').drawImage(canvas,0,0);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(old.width&&old.height)ctx.drawImage(old,0,0,old.width/dpr,old.height/dpr);redraw()}
 function redraw(){const r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);for(const st of strokes[page])drawStroke(st);if(current)drawStroke(current);$('writeWrap').classList.toggle('has-ink',strokes[page].length>0)}
 function drawStroke(st){if(!st.points.length)return;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=st.tool==='eraser'?'#ffffff':st.color;ctx.lineWidth=st.tool==='eraser'?st.width*4:st.width;ctx.beginPath();ctx.moveTo(st.points[0].x,st.points[0].y);for(let i=1;i<st.points.length;i++)ctx.lineTo(st.points[i].x,st.points[i].y);if(st.points.length===1){ctx.lineTo(st.points[0].x+.1,st.points[0].y+.1)}ctx.stroke();ctx.restore()}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(strokes));$('saveState').textContent='저장됨 ✓'}catch(e){$('saveState').textContent='저장 공간 부족 · PNG로 보관해 주세요'}}
-function renderPage(){const p=pages[page];$('kicker').textContent='MATH PRESENTATION · '+String(page+1).padStart(2,'0');$('title').textContent=p.title;$('intro').textContent=p.intro;$('formula').textContent=p.formula;$('note').textContent=p.note;$('pageCount').textContent=(page+1)+' / '+pages.length;$('progress').style.width=((page+1)/pages.length*100)+'%';$('prevBtn').disabled=page===0;$('nextBtn').textContent=page===pages.length-1?'처음으로 ↺':'다음 페이지 →';redraw()}
+function renderPage(){const p=pages[page];$('kicker').textContent='MATH PRESENTATION · '+String(page+1).padStart(2,'0');$('title').textContent=p.title;$('intro').textContent=p.intro;$('formula').textContent=p.formula;$('note').textContent=p.note;$('pageCount').textContent=(page+1)+' / '+pages.length;$('progress').style.width=((page+1)/pages.length*100)+'%';$('prevBtn').disabled=page===0;$('nextBtn').textContent=page===pages.length-1?'처음으로 ↺':'다음 페이지 →';redraw();showPageVideo()}
 function go(n){page=(n+pages.length)%pages.length;renderPage()}
 function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);current={tool,color:$('color').value,width:+$('width').value,points:[pos(e)]};redraw()});
@@ -88,8 +92,11 @@ $('clearBtn').onclick=()=>{if(confirm('현재 페이지의 필기를 모두 지�
 $('prevBtn').onclick=()=>go(Math.max(0,page-1));$('nextBtn').onclick=()=>go(page===pages.length-1?0:page+1);
 $('presentBtn').onclick=()=>{document.body.classList.toggle('present');$('toolbar')?.classList.toggle('hidden')};
 $('printBtn').onclick=()=>window.print();
+$('addVideoBtn').onclick=()=>$('videoFile').click();
+$('videoFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('video/')&&!/\\.webm$/i.test(file.name)){alert('동영상 파일을 선택해 주세요.');return}try{await videoTx('readwrite',st=>st.put(file,page));await showPageVideo();$('saveState').textContent='영상 저장됨 ✓'}catch(err){alert('영상 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.')}e.target.value=''};
+$('removeVideoBtn').onclick=async()=>{if(!confirm('현재 페이지의 영상을 제거할까요?'))return;try{await videoTx('readwrite',st=>st.delete(page));await showPageVideo();$('saveState').textContent='영상 제거됨'}catch(e){alert('영상을 제거하지 못했습니다.')}};
 window.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();go(page+(e.key==='ArrowRight'?1:-1))}});
-const ro=new ResizeObserver(resize);ro.observe(canvas);requestAnimationFrame(()=>{resize();renderPage()});
+const ro=new ResizeObserver(resize);ro.observe(canvas);openVideoDb().then(()=>showPageVideo()).catch(()=>{ $('saveState').textContent='영상 저장 기능을 사용할 수 없는 브라우저입니다.'});requestAnimationFrame(()=>{resize();renderPage()});
 })();
 </script>
 </body></html>
