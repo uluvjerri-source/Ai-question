@@ -49,7 +49,8 @@ for(const side of [-1,1]){
 }
 const brush=new THREE.Group();elbows[1].add(brush);brush.position.set(0,-.31,.07);
 // 붓 끝이 화면 앞쪽(+Z)을 향하도록 돌려 얼굴과 붓이 카메라에 함께 보이게 함
-brush.rotation.x=-Math.PI/2;brush.rotation.z=-.12;
+// 빗자루처럼 손잡이를 세우고 붓털이 바닥을 향하도록 배치
+brush.rotation.set(0,0,0);brush.rotation.z=-.10;
 // 손바닥과 손가락을 붓에 붙여 손이 붓을 실제로 쥔 것처럼 표현
 const palm=ball(brush,0,-.19,.035,.115,.105,.085,white);
 for(let i=0;i<4;i++){
@@ -58,9 +59,9 @@ for(let i=0;i<4;i++){
 }
 const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.024,.085,3,7),white);
 thumb.position.set(-.105,-.17,.035);thumb.rotation.z=-.65;thumb.rotation.x=.4;thumb.castShadow=true;brush.add(thumb);
-const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.95,12),wood);shaft.position.y=-.36;shaft.castShadow=true;brush.add(shaft);
-const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.16,12),metal);ferrule.position.y=-.87;brush.add(ferrule);
-const bristle=new THREE.Mesh(new THREE.ConeGeometry(.095,.25,16),new THREE.MeshStandardMaterial({color:'#e45b50'}));bristle.position.y=-1.06;bristle.castShadow=true;brush.add(bristle);
+const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.25,12),wood);shaft.position.y=-.48;shaft.castShadow=true;brush.add(shaft);
+const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.09,.065,.16,12),metal);ferrule.position.y=-1.12;brush.add(ferrule);
+const bristle=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,16),new THREE.MeshStandardMaterial({color:'#e45b50'}));bristle.position.y=-1.32;bristle.castShadow=true;brush.add(bristle);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,32),new THREE.MeshBasicMaterial({color:0x53666a,transparent:true,opacity:.13}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.105;character.add(shadow);
 let points=[],progress=0,playing=false,last=0,raf=0,range=4,fn=x=>x*x,recorder=null,recording=false;
 const scale=1.35;function compile(s){if(!/^[0-9x+\-*/().,^\sA-Za-z]+$/.test(s)||/\b(?:window|document|globalThis|constructor|eval|Function|import)\b/i.test(s))throw Error('함수식 형식을 확인해 주세요.');s=s.replace(/\^/g,'**').replace(/\b(sin|cos|tan|sqrt|abs|exp|log)\s*\(/g,'Math.$1(').replace(/\bpi\b/gi,'Math.PI');return new Function('x','"use strict";return ('+s+')')}
