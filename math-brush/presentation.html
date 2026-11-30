@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f6f8"><title>Math Brush · 수학 발표 보드</title>
+<style>
+:root{--ink:#172334;--muted:#637184;--line:#dbe1e8;--accent:#167f83}*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{height:auto;min-height:62px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
+.brand{font-weight:800;letter-spacing:-.4px}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.actions,.toolbar,.nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+button{border:1px solid #cbd4df;background:#fff;color:#263548;border-radius:9px;padding:9px 12px;font-weight:650;cursor:pointer;min-height:40px}
+button.active,button.primary{background:#d9f1ed;border-color:#8ccbc1;color:#075b5b}
+button:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1120px;margin:20px auto;padding:0 18px}
+.toolbar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:14px}
+.toolbar .sep{height:25px;border-left:1px solid var(--line);margin:0 3px}
+label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+input[type=color]{width:32px;height:30px;border:0;padding:0;background:transparent}
+input[type=range]{width:90px}
+.slide{background:white;aspect-ratio:16/9;min-height:550px;border:1px solid #d6dce4;border-radius:5px;box-shadow:0 12px 35px #23344a18;display:flex;flex-direction:column;position:relative;overflow:hidden;padding:clamp(20px,4vw,48px)}
+.slide-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kicker{font-size:12px;letter-spacing:1.4px;color:var(--accent);font-weight:800}
+h1{font-size:clamp(24px,3.4vw,42px);line-height:1.15;letter-spacing:-1.3px;margin:10px 0}
+.intro{font-size:clamp(14px,1.55vw,18px);line-height:1.6;color:#435064;margin:5px 0 13px}
+.write-wrap{position:relative;flex:1;min-height:210px;border:1.5px dashed #b9c5d2;border-radius:12px;background-color:#fff;background-image:linear-gradient(#f2f5f8 1px,transparent 1px),linear-gradient(90deg,#f2f5f8 1px,transparent 1px);background-size:28px 28px;overflow:hidden;touch-action:none}
+.write-wrap:after{content:"이 공간에 자유롭게 필기하세요";position:absolute;top:10px;left:13px;color:#c0c8d2;font-size:11px;pointer-events:none}
+.write-wrap.has-ink:after{display:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.slide-foot{display:flex;justify-content:space-between;gap:15px;align-items:flex-end;padding-top:13px}
+.formula{font-family:Georgia,"Times New Roman",serif;font-size:clamp(16px,2vw,23px);line-height:1.5;color:#172334}
+.note{font-size:12px;color:var(--muted);line-height:1.5;max-width:48%}
+.mark{position:absolute;right:12px;bottom:8px;color:#9aa5b2;font:10px ui-monospace,monospace}
+.nav{justify-content:space-between;margin:14px 0 24px}
+.navcenter{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.progress{height:4px;background:#d9e0e8;border-radius:10px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;background:var(--accent);width:20%;transition:width .2s}
+.tip{font-size:12px;color:#667488;margin:8px 2px}
+@media(max-width:650px){.top{align-items:flex-start;flex-direction:column}.actions{width:100%}main{padding:0 9px;margin:10px auto}.slide{aspect-ratio:auto;min-height:660px;padding:20px}.write-wrap{min-height:330px}.slide-foot{align-items:flex-start;flex-direction:column}.note{max-width:100%}.toolbar{gap:5px}.toolbar button{padding:8px 9px}}
+@media print{body{background:white}.top,.toolbar,.nav,.tip{display:none!important}main{margin:0;padding:0;max-width:none}.slide{box-shadow:none;border:0;border-radius:0;min-height:100vh;break-after:page}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Math Brush <small>수학 발표 · 필기 보드</small></div><div class="actions"><button id="presentBtn">발표 화면</button><button id="printBtn">인쇄 / PDF</button><a href="index.html" style="color:#167f83;font-size:13px;font-weight:700;text-decoration:none;padding:8px">그래프 스튜디오로 돌아가기 ↗</a></div></header>
+<main>
+<div class="toolbar" aria-label="필기 도구">
+<button id="penBtn" class="active">✎ 펜</button><button id="eraserBtn">지우개</button><button id="undoBtn">↶ 실행 취소</button><button id="clearBtn">전체 지우기</button><span class="sep"></span>
+<label>색상 <input id="color" type="color" value="#172334"></label><label>굵기 <input id="width" type="range" min="1" max="16" value="3"></label>
+<span class="sep"></span><span id="saveState" style="font-size:11px;color:#637184">이 페이지 필기 자동 저장</span>
+</div>
+<section class="slide" id="slide" aria-label="발표 슬라이드">
+<div class="slide-head"><span class="kicker" id="kicker">MATH PRESENTATION · 01</span><span style="font-size:12px;color:#8793a2">함수의 미분가능성과 주기성</span></div>
+<div><h1 id="title">문제의 조건 정리</h1><p class="intro" id="intro">최고차항의 계수가 1인 삼차함수 f(x)와 함수 g(x)가 다음 조건을 만족합니다.</p></div>
+<div class="write-wrap" id="writeWrap"><canvas id="ink" aria-label="이 영역에 펜이나 터치로 필기할 수 있습니다."></canvas></div>
+<div class="slide-foot"><div class="formula" id="formula">g(x) = f(x) (0≤x&lt;1),　f(2−x) (1≤x&lt;2)</div><div class="note" id="note">발표자가 이 공간에 식의 전개, 그래프, 접선 등을 직접 필기할 수 있습니다.</div></div>
+<div class="mark">MARK 22</div>
+</section>
+<div class="nav"><button id="prevBtn">← 이전 페이지</button><div class="navcenter"><span id="pageCount">1 / 5</span><div style="width:120px" class="progress"><span id="progress"></span></div></div><button class="primary" id="nextBtn">다음 페이지 →</button></div>
+<p class="tip">사용법: 펜을 선택하고 가운데 빈 공간에 마우스·터치·태블릿 펜으로 필기하세요. 페이지별 필기는 이 브라우저에 자동 저장됩니다. ← → 키로 페이지를 넘길 수 있습니다.</p>
+</main>
+<script>
+(()=>{
+const pages=[
+{title:"문제의 조건 정리",intro:"최고차항의 계수가 1인 삼차함수 f(x)에 대하여 g(x)가 다음 조건을 만족합니다.",formula:"g(x)= { f(x) (0≤x<1),  f(2−x) (1≤x<2) }",note:"(가) 구간별 정의　(나) g(x+2)=g(x)　(다) g(x)는 모든 실수에서 미분가능. 구할 값은 g(6)−g(3)=q/p일 때 p+q입니다."},
+{title:"1. x=1을 기준으로 대칭",intro:"두 번째 구간의 f(2−x)는 첫 번째 구간의 그래프를 x=1을 기준으로 좌우 반사한 모양입니다.",formula:"왼쪽 기울기: f′(1)　/　오른쪽 기울기: −f′(1)",note:"두 그래프가 x=1에서 만나고, 미분가능하려면 좌우 접선의 기울기가 같아야 합니다. 이 공간에 대칭 그래프와 접선을 직접 그려 보세요."},
+{title:"2. 미분가능성 조건",intro:"x=1에서 좌우 미분계수를 비교합니다. 주기적으로 이어지는 x=0에서도 같은 원리를 적용합니다.",formula:"f′(1)=−f′(1) → f′(1)=0　　f′(0)=0",note:"x=0의 왼쪽은 주기성에 의해 f(−x) 형태로 이어집니다. 따라서 좌우 기울기가 서로 반대이고, 미분가능성으로 f′(0)=0을 얻습니다."},
+{title:"3. 삼차함수의 계수 결정",intro:"최고차항의 계수가 1이므로 f(x)=x³+ax²+bx+c로 놓고 미분합니다.",formula:"f′(x)=3x²+2ax+b　　f′(0)=0, f′(1)=0",note:"f′(0)=0에서 b=0. f′(1)=0에서 3+2a=0이므로 a=−3/2입니다. 아래 공간에 대입 과정을 적어 보세요."},
+{title:"4. 주기성을 이용해 정답 구하기",intro:"g(x+2)=g(x)이므로 함수값은 2만큼 이동해도 같습니다.",formula:"g(6)=g(0)=c　　g(3)=g(1)=c−1/2",note:"따라서 g(6)−g(3)=1/2=q/p이고 p=2, q=1입니다. 최종적으로 p+q=3입니다."}
+];
+const $=id=>document.getElementById(id),canvas=$('ink'),ctx=canvas.getContext('2d');
+let page=0,tool='pen',strokes=Array.from({length:pages.length},()=>[]),current=null,dpr=1;
+const storageKey='mathbrush-presentation-annotations-v1';
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(Array.isArray(saved)&&saved.length===pages.length)strokes=saved}catch(e){}
+function resize(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const old=document.createElement('canvas');old.width=canvas.width;old.height=canvas.height;old.getContext('2d').drawImage(canvas,0,0);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(old.width&&old.height)ctx.drawImage(old,0,0,old.width/dpr,old.height/dpr);redraw()}
+function redraw(){const r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);for(const st of strokes[page])drawStroke(st);if(current)drawStroke(current);$('writeWrap').classList.toggle('has-ink',strokes[page].length>0)}
+function drawStroke(st){if(!st.points.length)return;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=st.tool==='eraser'?'#ffffff':st.color;ctx.lineWidth=st.tool==='eraser'?st.width*4:st.width;ctx.beginPath();ctx.moveTo(st.points[0].x,st.points[0].y);for(let i=1;i<st.points.length;i++)ctx.lineTo(st.points[i].x,st.points[i].y);if(st.points.length===1){ctx.lineTo(st.points[0].x+.1,st.points[0].y+.1)}ctx.stroke();ctx.restore()}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(strokes));$('saveState').textContent='저장됨 ✓'}catch(e){$('saveState').textContent='저장 공간 부족 · PNG로 보관해 주세요'}}
+function renderPage(){const p=pages[page];$('kicker').textContent='MATH PRESENTATION · '+String(page+1).padStart(2,'0');$('title').textContent=p.title;$('intro').textContent=p.intro;$('formula').textContent=p.formula;$('note').textContent=p.note;$('pageCount').textContent=(page+1)+' / '+pages.length;$('progress').style.width=((page+1)/pages.length*100)+'%';$('prevBtn').disabled=page===0;$('nextBtn').textContent=page===pages.length-1?'처음으로 ↺':'다음 페이지 →';redraw()}
+function go(n){page=(n+pages.length)%pages.length;renderPage()}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);current={tool,color:$('color').value,width:+$('width').value,points:[pos(e)]};redraw()});
+canvas.addEventListener('pointermove',e=>{if(!current)return;current.points.push(pos(e));redraw()});
+function finish(){if(!current)return;strokes[page].push(current);current=null;save();redraw()}
+canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);
+$('penBtn').onclick=()=>{tool='pen';$('penBtn').classList.add('active');$('eraserBtn').classList.remove('active')};
+$('eraserBtn').onclick=()=>{tool='eraser';$('eraserBtn').classList.add('active');$('penBtn').classList.remove('active')};
+$('undoBtn').onclick=()=>{strokes[page].pop();save();redraw()};
+$('clearBtn').onclick=()=>{if(confirm('현재 페이지의 필기를 모두 지울까요?')){strokes[page]=[];save();redraw()}};
+$('prevBtn').onclick=()=>go(Math.max(0,page-1));$('nextBtn').onclick=()=>go(page===pages.length-1?0:page+1);
+$('presentBtn').onclick=()=>{document.body.classList.toggle('present');$('toolbar')?.classList.toggle('hidden')};
+$('printBtn').onclick=()=>window.print();
+window.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();go(page+(e.key==='ArrowRight'?1:-1))}});
+const ro=new ResizeObserver(resize);ro.observe(canvas);requestAnimationFrame(()=>{resize();renderPage()});
+})();
+</script>
+</body></html>
